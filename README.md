@@ -4,11 +4,11 @@ This repository contains a C++ project named *Exam*. It is designed as a sample 
 
 ## Repository Structure
 
-- `CMakeLists.txt` – CMake build configuration.
-- `main.cpp` – Main application source file.
-- `diagnostics.cpp` / `diagnostics.h` – Diagnostic related implementation and declarations.
-- `test_fur.cpp`, `test_inform.cpp`, `test_obrfur.cpp` – Example test files for various internal tests.
-- `packages.config` – Configuration for external packages (if any).
+- `CMakeLists.txt` â€“ CMake build configuration.
+- `main.cpp` â€“ Main application source file.
+- `diagnostics.cpp` / `diagnostics.h` â€“ Diagnostic related implementation and declarations.
+- `test_fur.cpp`, `test_inform.cpp`, `test_obrfur.cpp` â€“ Example test files for various internal tests.
+- `packages.config` â€“ Configuration for external packages (if any).
 - Other files relevant to building and testing.
 
 ## Requirements
@@ -51,7 +51,7 @@ Create a new branch for your feature/fix.
 
 Submit a pull request with a clear description of changes.
 
-License
+# License
 
 This project is distributed under the MIT License. See the [LICENSE](LICENSE)
  file for details.
