@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Vibration diagnostics in the browser: learns how a healthy machine sounds and reports a change." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b6e99'/><path d='M4 16h5l3-9 5 18 4-13 2 4h5' fill='none' stroke='white' stroke-width='2.5'/></svg>" />
+    <title>VibroScope</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <strong class="brand">VibroScope</strong>
+        <span class="muted small" data-t="tagline"></span>
+        <button id="lang" type="button" class="lang"></button>
+        <a class="gh" href="https://github.com/B1H1PyX/vibroscope" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="card">
+        <h1 data-t="pick"></h1>
+        <div id="sources" class="sources"></div>
+        <p id="hint" class="muted small"></p>
+        <div class="controls">
+          <label id="wear-box"><span data-t="wear"></span>
+            <input id="wear" type="range" min="0" max="100" value="0" /><output id="wear-value">0%</output>
+          </label>
+          <label id="file-box" hidden><span data-t="file"></span><input id="file" type="file" accept="audio/*" /></label>
+          <button id="start" type="button" class="primary"></button>
+          <button id="relearn" type="button" data-t="relearn" disabled></button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </section>
+
+      <section id="status" class="card status" data-state="idle" aria-live="polite">
+        <p id="verdict" class="verdict"></p>
+        <p id="detail" class="muted"></p>
+        <progress id="progress" max="1" value="0" hidden></progress>
+      </section>
+
+      <dl class="tiles">
+        <div class="card"><dt data-t="u"></dt><dd id="u">-</dd><p class="muted small" data-t="uNote"></p></div>
+        <div class="card"><dt data-t="nu"></dt><dd id="nu">-</dd><p class="muted small" data-t="nuNote"></p></div>
+        <div class="card"><dt data-t="deviation"></dt><dd id="deviation">-</dd><p class="muted small" data-t="deviationNote"></p></div>
+        <div class="card"><dt data-t="peak"></dt><dd id="peak">-</dd><p class="muted small" data-t="peakNote"></p></div>
+      </dl>
+
+      <section class="card">
+        <h2 data-t="trend"></h2><p class="muted small" id="trend-read"></p>
+        <canvas id="trend" role="img"></canvas>
+      </section>
+      <section class="card">
+        <h2 data-t="spectrum"></h2><p class="muted small" id="spectrum-read"></p>
+        <canvas id="spectrum" role="img"></canvas>
+      </section>
+      <section class="card about"><h2 data-t="howTitle"></h2><p data-t="how"></p><p data-t="limits"></p><p class="muted small" data-t="privacy"></p></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

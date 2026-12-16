@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, flags: "-fsanitize=address,undefined" }
+          - { os: macos-latest, flags: "-fsanitize=address,undefined" }
+          - { os: windows-latest, flags: "/EHsc" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DVIBROSCOPE_WARNINGS_AS_ERRORS=ON "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
+      - run: cmake --build build --config Debug --parallel
+      - run: ctest --test-dir build -C Debug --output-on-failure
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run clang-format==23.1.8 --dry-run --Werror include/vibroscope/*.hpp src/*.cpp cli/*.cpp wasm/*.cpp tests/*.cpp
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: pip install ziglang==0.17.1 && ./scripts/build-wasm.sh
+      - run: npm ci && npm run lint && npm test && npm run build
+        working-directory: web
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:avr:uno
+          sketch-paths: firmware/vibration_sensor

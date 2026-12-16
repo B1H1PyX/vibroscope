@@ -1,337 +1,103 @@
-# Information System for Assessing the Current State of a Dynamic Object
+# VibroScope
 
-**Diploma Thesis**  
-**Dmytro Vinichenko, INz-21s**  
-**Sumy State University, 2026**
+A C++ diagnostics engine that learns how a healthy machine sounds and reports when that changes. It
+runs in the browser through WebAssembly and listens to a microphone, a phone or a USB sensor.
 
----
+**[Live demo](https://b1h1pyx.github.io/vibroscope/?lang=en)**: press Start, wait 8 seconds, then raise
+the gear wear. The interface is in Ukrainian and English.
 
-## 📋 Table of Contents
+![VibroScope detecting a worn gear](docs/screenshot.png)
 
-- [Project Description](#project-description)
-- [Features](#features)
-- [System Requirements](#system-requirements)
-- [Installation and Build](#installation-and-build)
-- [Usage](#usage)
-- [Project Structure](#project-structure)
-- [Usage Examples](#usage-examples)
-- [Testing](#testing)
-- [Results](#results)
+The method comes from my bachelor's thesis at Sumy State University, "Information System for Assessing
+the Current State of a Dynamic Object". The original console program is in the first commits of this
+repository.
 
----
+## How it works
 
-## 📖 Project Description
+```mermaid
+flowchart LR
+  A[Simulator, microphone, phone, USB sensor, recording] --> B[Hann window and FFT]
+  B --> C[Average spectrum]
+  C --> D[U and nu]
+  D --> E{Within the healthy range?}
+  E -- yes --> F[No change]
+  E -- no, 3 readings in a row --> G[State changed]
+```
 
-This program is designed for **diagnostics of dynamic objects** (mechanical systems, vibration transport machines, gearboxes, etc.) by analyzing controlled signals.
+1. The signal is split into overlapping frames, and their spectra are averaged into one reading.
+2. Every harmonic louder than the noise threshold λ contributes `ln(A/λ)`. The ε-entropy **H** sums them
+   equally. The integral estimate **U** gives harmonic `k` the weight `1/(k + 0.5)`. The ratio
+   **ν = H/U** grows when energy moves to high frequencies, which is what wear usually does.
+3. The first readings set λ, the next ones describe the healthy state. A reading more than 4 standard
+   deviations away is suspicious, and three in a row change the verdict.
 
-### Main Concept
+On the built-in gearbox simulator (20 random seeds):
 
-Operating mechanisms generate **vibroacoustic signals**, the analysis of which allows assessing the current state of the object without identifying a specific faulty element. This enables timely detection of the need for preventive maintenance.
+| Gear wear | Runs where it was detected | Change of U | Change of ν |
+|---|---|---|---|
+| 10% | 1 of 20 | +1% | +7% |
+| 15% | 20 of 20 | +2% | +17% |
+| 30% | 20 of 20 | +3% | +52% |
 
-### Mathematical Foundation
+There were no false alarms in 143,980 healthy readings, about 20 hours of signal. This is a synthetic
+machine. The method has not been validated on real equipment with known faults.
 
-The program uses:
-- **Fourier series expansion** of the signal to obtain amplitude-frequency characteristics (AFC)
-- **Fast Fourier Transform (FFT)** to speed up computations
-- **Integral information characteristics** U(ω,t) and ν(ω,t) to assess the system state
+## Sensors
 
----
+| Source | Where it works | Notes |
+|---|---|---|
+| Simulator | Everywhere | A gearbox with adjustable wear |
+| Microphone | Any modern browser | Echo cancellation, noise suppression and auto gain are requested off |
+| Phone motion sensor | Phones | About 60 samples a second, so vibrations up to 30 Hz |
+| USB sensor | Desktop Chrome and Edge | Arduino or ESP32 with an MPU-6050, see [the firmware](firmware/vibration_sensor/vibration_sensor.ino) |
+| Audio recording | Any modern browser | The beginning is taken as the healthy state |
 
-## ⚡ Features
+Any other board works too if it prints one number per line at 115200 baud, with a `# rate 500` line for
+the sampling rate. Samples are processed on the device and are not sent anywhere.
 
-### ✅ Implemented
+## Run it
 
-1. **Input of physical system parameters:**
-   - Mass (m) [kg]
-   - Damping coefficient (c) [N·s/m]
-   - Stiffness (k) [N/m]
-
-2. **Automatic calculation of:**
-   - Natural frequency (ω₀)
-   - Damping ratio (ζ)
-   - Time constant (T)
-   - Gain coefficient (k)
-
-3. **Two spectral analysis methods:**
-   - Classical Fourier series expansion
-   - Fast Fourier Transform (FFT) - Cooley-Tukey algorithm
-
-4. **Calculation of integral characteristics:**
-   - Integral information estimate U (bits)
-   - ε-entropy to U ratio: ν = H/U
-
-5. **Method comparison:**
-   - Amplitude spectra
-   - Phase spectra
-   - Error between methods
-
-6. **Results visualization:**
-   - Signal plots
-   - Amplitude and phase spectra
-   - Method comparison
-   - Automatic Python script generation
-
-7. **Results saving:**
-   - CSV data files
-   - Text report
-   - PNG format plots
-
-8. **Comprehensive testing:**
-   - Unit tests for all functions
-   - Computation accuracy tests
-   - Comparative method tests
-
----
-
-## 💻 System Requirements
-
-### Required Components
-
-- **C++17 compiler** or newer:
-  - GCC 7+ (Linux)
-  - Clang 5+ (macOS)
-  - MSVC 2017+ (Windows)
-  
-- **CMake 3.10+**
-
-### Optional Components
-
-- **Python 3.6+** with libraries (for visualization):
-  ```bash
-  pip install matplotlib numpy pandas
-  ```
-
-- **Google Test** (for legacy unit tests)
-
----
-
-## 🔧 Installation and Build
-
-### Linux / macOS
+The engine and the command line tool need CMake 3.20 and a C++20 compiler.
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/B1H1PyX/exam.git
-cd exam
-
-# 2. Create build directory
-mkdir build
-cd build
-
-# 3. Configure project
-cmake ..
-
-# 4. Compile
-cmake --build .
-
-# 5. (Optional) Install
-sudo cmake --install .
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
-
-### Windows (Visual Studio)
-
-```cmd
-# 1. Clone repository
-git clone https://github.com/B1H1PyX/exam.git
-cd exam
-
-# 2. Create build directory
-mkdir build
-cd build
-
-# 3. Generate Visual Studio project
-cmake .. -G "Visual Studio 16 2019"
-
-# 4. Open exam.sln in Visual Studio and compile
-```
-
----
-
-## 🚀 Usage
-
-### Running the Main Program
 
 ```bash
-./diagnostics_program
+./build/vibroscope oscillator 2 0.5 20   # mass, damper, stiffness: the experiment of the thesis
+./build/vibroscope monitor samples.txt   # one number per line, or pipe a sensor into stdin
 ```
 
-### Example Input
+`monitor` exits with code 3 when the signal ended in a changed state, so a script can react to it.
 
-```
-========================================
-   DIAGNOSTICS OF DYNAMIC OBJECT
-========================================
-
-ENTER DYNAMIC SYSTEM PARAMETERS:
-Enter mass (m) [kg]: 2.0
-Enter damping coefficient (c) [N·s/m]: 0.5
-Enter stiffness (k) [N/m]: 20.0
-```
-
-### Output
-The program automatically:
-
-1. Calculates system parameters
-2. Generates a controlled signal
-3. Performs spectral analysis using both methods
-4. Calculates integral characteristics
-5. Saves results to the `results/` directory
-
-### Visualization
-
-After program execution, run:
+The site needs Node 24 and Python, which brings the Zig compiler for WebAssembly:
 
 ```bash
-python3 results/plot_results.py
+pip install ziglang
+./scripts/build-wasm.sh
+npm --prefix web ci
+npm --prefix web run dev
 ```
 
-This creates the file `results/analysis_plots.png` with 4 plots:
+## Code map
 
-- Time domain signal
-- Amplitude spectra comparison
-- Phase spectra comparison
-- Difference between methods
+- [spectrum.cpp](src/spectrum.cpp): Fourier series and an in-place FFT that must agree in amplitude and phase.
+- [information.cpp](src/information.cpp): U, H, ν and the noise threshold.
+- [monitor.cpp](src/monitor.cpp): averaging, baseline and verdict.
+- [api.cpp](wasm/api.cpp) and [engine.ts](web/src/engine.ts): the bridge to the browser, a 50 KB module.
+- [sources.ts](web/src/sources.ts): the five signal sources behind one interface.
 
----
+CI builds and tests the engine on Linux, macOS and Windows, with address and undefined behaviour
+sanitizers on the first two. It also compiles the firmware for Arduino Uno.
 
-## 📁 Project Structure
+## Limits
 
-```
-exam/         
-├── CMakeLists.txt              # CMake configuration
-├── README.md                   # This file
-├── LICENSE                     # MIT License
-│
-├── diagnostics.h               # Header file
-├── diagnostics.cpp             # Implementation
-├── main.cpp                    # Extended main program
-│
-├── comprehensive_tests.cpp     # Comprehensive tests
-├── test_fur.cpp                # fur() function test
-├── test_obrfur.cpp             # obrfur() function test
-├── test_inform.cpp             # inform() function test
-│
-└── results/                    # Results directory (auto-created)
-    ├── signal.csv              # Time domain signal
-    ├── spectrum_classic.csv    # Spectrum (classical method)
-    ├── spectrum_fft.csv        # Spectrum (FFT)
-    ├── comparison.csv          # Method comparison
-    ├── report.txt              # Text report
-    ├── plot_results.py         # Python visualization script
-    └── analysis_plots.png      # Plots (after script execution)
-```
+- The method reports a change, not the faulty part.
+- Speed, load, distance to the microphone and other noise change the signal as well.
+- The firmware compiles but has not been tried on a physical board yet.
 
----
-## 📊 Usage Examples
-### Example 1: Vibration Transport Machine
-**Input Parameters:**
-- Mass: m = 10.0 kg
-- Damping coefficient: c = 2.0 N·s/m
-- Stiffness: k = 100.0 N/m
+## License
 
-**Calculated Parameters:**
-- Natural frequency: ω₀ = 3.162 rad/s
-- Damping ratio: ζ = 0.316
-- Time constant: T = 5.0 s
-
-**Results:**
-- U (classical) = 12.453 bits
-- U (FFT) = 12.449 bits
-- Difference: 0.032%
-
-### Example 2: Stiffness Change
-
-When stiffness decreases from k = 100 to k = 50 N/m:
-- U decreases from 12.45 to 8.73 bits
-- ν increases from 2.15 to 3.42
-- This indicates a change in the system state
-
----
-
-## 🧪 Testing
-
-### Running Comprehensive Tests
-
-```bash
-./comprehensive_tests
-```
-### Tests Include:
-1. **System Parameters Calculation Test**
-- Verification of ω₀, ζ, T formulas
-- Validation of ζ < 1 condition
-
-2. **Signal Generation Test**
-- Size verification
-- Decay verification
-- Time monotonicity
-
-3. **Fourier vs FFT Comparison**
-- Amplitude difference
-- Peak matching
-- Calculation accuracy
-
-4. **Signal Restoration Test**
-- Error < 5%
-- Point-by-point comparison
-
-5. **Integral Characteristics Test**
-- U > 0
-- ν > 0
-- Reasonable values
-
-6. **FFT with Different Sizes**
-- 16, 32, 64, 128, 256 points
-- Inverse transform
-- Error < 10⁻¹⁰
-
-7. **Comprehensive System Test**
-- Full operation sequence
-- Correctness verification
-
----
-
-## 📈 Results
-
-### Method Comparison
-
-
-| Characteristic | Classical Fourier | FFT | Difference |
-|----------------|-------------------|-----|------------|
-| Execution Time | O(N²)             | O(N log N) | ~100× faster |
-| Accuracy       | High              | High | < 0.1% |
-| Memory         | O(N)              | O(N) | Same |
-
-### Sensitivity of Integral Characteristics
-Experiments show that the **integral estimate U** is more sensitive to changes in system parameters than the **ratio ν**, making it a better diagnostic criterion.
-
----
-
-## 👨‍💻 Author
-
-**Dmytro Vinichenko**\
-Student, Group INz-21s\
-Sumy State University\
-Department of Computer Science
-
-**Supervisor:**
-Viktor Avramenko
-
-**Industrial Supervisor:**
-Yaroslav Kozolup
-
----
-
-## 📄 Licence
-
-The project is distributed under the MIT licence. See the file [LICENSE](LICENSE) file for details.
-
----
-
-## 📞 Contact
-
-If you have any questions or suggestions, please create an issue on GitHub.
-
----
-
-**Version:** 1.0  
-**Last updated:** March 2026
+[MIT](LICENSE)

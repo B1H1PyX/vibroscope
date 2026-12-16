@@ -1,76 +1,42 @@
-﻿cmake_minimum_required(VERSION 3.10)
-project(DiagnosticsSystem VERSION 1.0)
+cmake_minimum_required(VERSION 3.20)
+project(vibroscope VERSION 2.0.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+option(VIBROSCOPE_WARNINGS_AS_ERRORS "Fail the build on warnings" OFF)
 
-# Compilation options
+add_library(project_warnings INTERFACE)
 if(MSVC)
-    add_compile_options(/W4)
+  target_compile_options(project_warnings INTERFACE /W4 /permissive- /utf-8
+    $<$<BOOL:${VIBROSCOPE_WARNINGS_AS_ERRORS}>:/WX>)
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic)
+  target_compile_options(project_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+    $<$<BOOL:${VIBROSCOPE_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
 
-# Main library
-add_library(diagnostics STATIC 
-    diagnostics.cpp 
-    diagnostics.h
-)
+add_library(vibroscope_core src/gearbox.cpp src/information.cpp src/monitor.cpp src/oscillator.cpp
+                            src/spectrum.cpp)
+target_include_directories(vibroscope_core PUBLIC include)
+target_link_libraries(vibroscope_core PRIVATE project_warnings)
 
-# Main programme
-add_executable(diagnostics_program main.cpp)
-target_link_libraries(diagnostics_program diagnostics)
+add_executable(vibroscope cli/main.cpp)
+target_link_libraries(vibroscope PRIVATE vibroscope_core project_warnings)
 
-# Comprehensive tests
-add_executable(comprehensive_tests comprehensive_tests.cpp)
-target_link_libraries(comprehensive_tests diagnostics)
-
-# Legacy tests (if Google Test is available)
-find_package(GTest QUIET)
-if(GTest_FOUND)
-    enable_testing()
-    
-    include_directories(${GTEST_INCLUDE_DIRS})
-    
-    add_executable(test_fur test_fur.cpp)
-    target_link_libraries(test_fur diagnostics ${GTEST_LIBRARIES} pthread)
-    
-    add_executable(test_obrfur test_obrfur.cpp)
-    target_link_libraries(test_obrfur diagnostics ${GTEST_LIBRARIES} pthread)
-    
-    add_executable(test_inform test_inform.cpp)
-    target_link_libraries(test_inform diagnostics ${GTEST_LIBRARIES} pthread)
-    
-    add_test(NAME FurTest COMMAND test_fur)
-    add_test(NAME ObrFurTest COMMAND test_obrfur)
-    add_test(NAME InformTest COMMAND test_inform)
-    
-    message(STATUS "Google Test found – tests enabled")
-else()
-    message(STATUS "Google Test not found – old tests have been disabled")
+include(CTest)
+if(BUILD_TESTING)
+  include(FetchContent)
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz)
+  FetchContent_MakeAvailable(googletest)
+  add_executable(vibroscope_tests tests/information_test.cpp tests/monitor_test.cpp
+                                  tests/oscillator_test.cpp tests/spectrum_test.cpp)
+  target_link_libraries(vibroscope_tests PRIVATE vibroscope_core project_warnings GTest::gtest_main)
+  include(GoogleTest)
+  gtest_discover_tests(vibroscope_tests)
+  add_test(NAME cli_oscillator COMMAND vibroscope oscillator 2 0.5 20)
+  add_test(NAME cli_rejects_bad_input COMMAND vibroscope oscillator 2 abc 20)
+  set_tests_properties(cli_rejects_bad_input PROPERTIES WILL_FAIL ON)
 endif()
-
-# Installation
-install(TARGETS diagnostics_program comprehensive_tests
-        RUNTIME DESTINATION bin)
-
-# Build information
-message(STATUS "")
-message(STATUS "════════════════════════════════════════")
-message(STATUS "  DiagnosticsSystem project configuration")
-message(STATUS "════════════════════════════════════════")
-message(STATUS "  Version: ${PROJECT_VERSION}")
-message(STATUS "  C++ Standard: ${CMAKE_CXX_STANDARD}")
-message(STATUS "  Compiler: ${CMAKE_CXX_COMPILER_ID}")
-message(STATUS "  Build type: ${CMAKE_BUILD_TYPE}")
-message(STATUS "════════════════════════════════════════")
-message(STATUS "")
-message(STATUS "Available targets:")
-message(STATUS "  diagnostics_program      - Main programme")
-message(STATUS "  comprehensive_tests      - Comprehensive tests")
-if(GTest_FOUND)
-message(STATUS "  test_fur                 - Testing the fur() function")
-message(STATUS "  test_obrfur              - Test of the obrfur() function")
-message(STATUS "  test_inform              - Testing the inform() function")
-endif()
-message(STATUS "")

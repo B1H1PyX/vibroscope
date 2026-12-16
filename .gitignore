@@ -1,22 +1,7 @@
-# Visual Studio
-.vs/
-*.suo
-*.user
-*.sln.docstates
-
-# Build directories
 build/
-Debug/
-Release/
-x64/
-x86/
-
-# CMake
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-
-# Executables
-*.exe
-*.out
-*.app
+node_modules/
+web/dist/
+web/public/vibroscope.wasm
+.DS_Store
+.idea/
+.vscode/
